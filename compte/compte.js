@@ -37,6 +37,10 @@
     "darija": { nom: "DARija QUEST", cles: ["darijaquest.v1"],
       resume: d => { const s = lireJSON(d["darijaquest.v1"]); if (!s || !s.init) return "";
         return `${s.xp || 0} XP · ${pl(Object.keys(s.done || {}).length, "leçon terminée")} · ${pl(Object.values(s.days || {}).filter(j => j && j.a).length, "jour actif")}`; } },
+    "invocations": { nom: "Invocations", cles: ["invocations.v1"],
+      resume: d => { const s = lireJSON(d["invocations.v1"]); if (!s) return "";
+        const n = Object.keys(s.su || {}).length, f = Object.keys(s.fav || {}).length;
+        return n || f ? `${pl(n, "invocation apprise")} sur 51 · ${pl(f, "favori")}` : ""; } },
     "accueil": { nom: "Accueil" }, "suivi": { nom: "Suivi" }, "comptes": { nom: "Comptes" },
   };
   const APP = (document.currentScript && document.currentScript.dataset.app) || "accueil";

@@ -87,7 +87,7 @@ document.addEventListener("compte:pret", ev => {
         if (!m.actif && actifs() >= MAX) { info(`Déjà ${MAX} comptes actifs : désactivez-en un d'abord.`); return; }
         await FB.updateDoc(ref, { actif: !m.actif }); info(`${m.prenom} : compte ${m.actif ? "désactivé" : "réactivé"}.`);
       } else if (f === "zero") {
-        if (!confirm(`Effacer toute la progression de ${m.prenom} dans les 5 applications ? C'est définitif.`)) return;
+        if (!confirm(`Effacer toute la progression de ${m.prenom} dans toutes les applications ? C'est définitif.`)) return;
         // Une version vide mais plus récente : les appareils déjà utilisés s'effacent aussi
         const l = FB.writeBatch(db); JEUX.forEach(a => l.set(FB.doc(db, "membres", uid, "apps", a), { data: {}, version: Date.now(), maj: FB.serverTimestamp() }));
         l.update(ref, { apps: {} }); await l.commit(); info(`Progression de ${m.prenom} effacée.`);

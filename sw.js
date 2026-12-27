@@ -10,8 +10,8 @@ const COQUILLE = [
   "./", "index.html", "suivi.html", "comptes.html", "site.css", "config.js", "affichage.js", "manifest.webmanifest",
   "compte/stockage.js", "compte/firebase.js", "compte/compte.js", "icones/icone-192.png", "icones/icone-180.png"
 ];
-// Applications : chargées une fois (environ 22 Mo) pour s'ouvrir même sans réseau
-const ACTIVITES = ["maths-6e.html", "maths-3e.html", "maths-2de.html", "ludimaths.html", "darija.html"]
+// Applications : chargées une fois (environ 26 Mo) pour s'ouvrir même sans réseau
+const ACTIVITES = ["maths-6e.html", "maths-3e.html", "maths-2de.html", "ludimaths.html", "darija.html", "invocations.html"]
   .flatMap(p => [p, p.replace(".html", ".bin")]);
 
 self.addEventListener("install", e => {
