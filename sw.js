@@ -4,7 +4,7 @@
    - Polices Google : copie gardée, mise à jour en arrière-plan.
    - Firebase (comptes, progression) n'est pas touché : la progression reste sur l'appareil
      et part toute seule au retour du réseau (voir compte/compte.js). */
-const VERSION = "1";
+const VERSION = "2";
 const CACHE = "famille-" + VERSION;
 const COQUILLE = [
   "./", "index.html", "suivi.html", "comptes.html", "site.css", "config.js", "affichage.js", "manifest.webmanifest",
@@ -17,8 +17,9 @@ const ACTIVITES = ["maths-6e.html", "maths-3e.html", "maths-2de.html", "ludimath
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(COQUILLE);
-    await Promise.allSettled(ACTIVITES.map(u => c.add(u)));
+    const frais = u => new Request(u, { cache: "no-cache" });
+    await c.addAll(COQUILLE.map(frais));
+    await Promise.allSettled(ACTIVITES.map(u => c.add(frais(u))));
     await self.skipWaiting();
   })());
 });
@@ -49,7 +50,7 @@ async function copie(req) {
 
 async function reseauDAbord(e) {
   const req = e.request;
-  const reseau = fetch(req);
+  const reseau = fetch(req, { cache: "no-cache" });       // toujours demander à GitHub si le fichier a changé (sinon 10 min de retard)
   e.waitUntil(reseau.then(rep => garder(req, rep.clone())).catch(() => {}));
   const delai = new Promise(r => setTimeout(r, 6000, "delai"));
   try {

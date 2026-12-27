@@ -35,6 +35,8 @@
   <footer>La progression est enregistrée avec ton compte et te suit d'un appareil à l'autre.<br>Sur iPad ou iPhone : touche <b>Partager</b>, puis <b>« Sur l'écran d'accueil »</b> pour installer le site comme une application.</footer>
 </main>
 <script>
+// Application laissée ouverte en arrière-plan : au retour, l'accueil se recharge pour prendre les nouveautés
+{ const ouvert = Date.now(); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && navigator.onLine && Date.now() - ouvert > 5 * 60000 && !document.querySelector(".cpt-voile")) location.reload(); }); }
 document.addEventListener("compte:pret", e => {
   const m = e.detail.membre;
   document.getElementById("bonjour").textContent = `Bonjour ${m.prenom} !`;
