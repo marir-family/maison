@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Espace famille</title>
+<script src="config.js"></script><script src="compte/stockage.js"></script><script src="compte/firebase.js"></script>
+<script src="compte/compte.js" data-app="accueil"></script>
+<script src="affichage.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Famille"><meta name="theme-color" content="#7048e8">
+</head>
+<body>
+<header class="entete"><h1>🏡 Espace famille<small id="bonjour">Apprendre et jouer à la maison</small></h1></header>
+<main class="contenu">
+  <h2 class="section">Maths</h2>
+  <div class="grille">
+    <a class="carte vert" data-a="maths-6e" href="maths-6e.html"><h3>Maths 6e</h3><p>Cours, exercices et ateliers de manipulation.</p><span class="ouvrir">Ouvrir →</span></a>
+    <a class="carte" data-a="maths-3e" href="maths-3e.html"><h3>Maths 3e</h3><p>Toute l'année avec Algo : chapitres et défis.</p><span class="ouvrir">Ouvrir →</span></a>
+    <a class="carte violet" data-a="maths-2de" href="maths-2de.html"><h3>Maths Seconde</h3><p>Cours, exemples pas à pas, laboratoires et défis.</p><span class="ouvrir">Ouvrir →</span></a>
+  </div>
+  <h2 class="section">Jeux et langues</h2>
+  <div class="grille">
+    <a class="carte orange" data-a="ludimaths" href="ludimaths.html"><h3>🎲 Ludi'Maths</h3><p>Jeux, énigmes et défis mathématiques.</p><span class="ouvrir">Ouvrir →</span></a>
+    <a class="carte canard" data-a="darija" href="darija.html"><h3>🇲🇦 DARija QUEST</h3><p>Apprendre la darija marocaine de tous les jours.</p><span class="ouvrir">Ouvrir →</span></a>
+  </div>
+  <footer>La progression est enregistrée avec ton compte et te suit d'un appareil à l'autre.<br>Sur iPad ou iPhone : touche <b>Partager</b>, puis <b>« Sur l'écran d'accueil »</b> pour installer le site comme une application.</footer>
+</main>
+<script>
+document.addEventListener("compte:pret", e => {
+  const m = e.detail.membre;
+  document.getElementById("bonjour").textContent = `Bonjour ${m.prenom} !`;
+  for (const c of document.querySelectorAll("a.carte")) {
+    const a = (m.apps || {})[c.dataset.a];
+    if (a && a.resume) { const p = document.createElement("span"); p.className = "avance"; p.textContent = a.resume; c.querySelector(".ouvrir").before(p); }
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});   // utilisation sans réseau
+});
+</script>
+</body></html>

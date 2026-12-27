@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Comptes · Espace famille</title>
+<script src="config.js"></script><script src="compte/stockage.js"></script><script src="compte/firebase.js"></script>
+<script src="compte/compte.js" data-app="comptes"></script>
+<script src="affichage.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Famille"><meta name="theme-color" content="#7048e8">
+</head>
+<body>
+<header class="entete"><h1>⚙️ Comptes<small>Qui a accès au site</small></h1></header>
+<main class="contenu"><div id="comptes"><p class="vide">Chargement…</p></div>
+<section class="membre" id="ajout" hidden><h3>Ajouter un compte</h3>
+  <form class="edition" id="creer">
+    <label>Identifiant<input name="id" required minlength="3" maxlength="20" pattern="[a-z0-9._\-]+" title="Lettres minuscules sans accent, chiffres, point ou tiret" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
+    <label>Mot de passe<input name="mdp" required minlength="6" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <label>Prénom<input name="prenom" required maxlength="30" autocomplete="off"></label>
+    <label class="petit">Emoji<input name="icone" required maxlength="8" value="🦊"></label>
+    <label>Rôle<select name="role"><option value="enfant">Enfant</option><option value="parent">Parent</option></select></label>
+    <button>Créer le compte</button></form>
+  <p class="vide">Notez le mot de passe : il n'est affiché nulle part ensuite.</p></section>
+<p id="info" role="status" class="info"></p></main>
+<script>
+document.addEventListener("compte:pret", ev => {
+  const $ = id => document.getElementById(id), { db, JEUX, esc } = Compte, MAX = FAMILLE.maxComptes;
+  if (ev.detail.membre.role !== "admin") { $("comptes").innerHTML = `<p class="vide">Cette page est réservée à l'administrateur.</p>`; return; }
+  let L = [], ouvert = null;                           // ouvert : { uid, mode: "modifier" | "mdp" }
+  const info = t => { $("info").textContent = t; };
+  const actifs = () => L.filter(m => m.actif).length;
+  const ERR = { "auth/email-already-in-use": "Cet identifiant est déjà pris (ou l'a été) : choisissez-en un autre.", "auth/weak-password": "Mot de passe trop court : 6 caractères minimum.",
+    "auth/network-request-failed": "Pas de connexion internet.", "auth/operation-not-allowed": "La création de comptes est fermée dans Firebase (Authentication > Paramètres > Actions des utilisateurs).",
+    "auth/admin-restricted-operation": "La création de comptes est fermée dans Firebase (Authentication > Paramètres > Actions des utilisateurs)." };
+  const dire = e => info(ERR[e.code] || "Échec : " + (e.code || e.message));
+
+  /** Crée l'accès dans une session Firebase séparée (l'administrateur reste connecté), puis la fiche. */
+  async function creer(id, mdp, fiche) {
+    const a2 = FB.initializeApp(FAMILLE.firebase, "creation-" + Date.now()), auth2 = FB.getAuth(a2);
+    if (FAMILLE.emulateur) FB.connectAuthEmulator(auth2, "http://127.0.0.1:9099", { disableWarnings: true });
+    try {
+      await FB.setPersistence(auth2, FB.inMemoryPersistence);
+      const { user } = await FB.createUserWithEmailAndPassword(auth2, id + "@" + FAMILLE.domaine, mdp);
+      try { await FB.setDoc(FB.doc(db, "membres", user.uid), Object.assign({ apps: {} }, fiche, { id, actif: true })); }
+      catch (e) { await FB.deleteUser(user).catch(() => {}); throw e; }
+      return user.uid;
+    } finally { await FB.deleteApp(a2).catch(() => {}); }
+  }
+
+  const NOMS = { admin: "Administrateur", parent: "Parent", enfant: "Enfant" };
+  function afficher() {
+    $("ajout").hidden = actifs() >= MAX;
+    $("comptes").innerHTML = `<h2 class="section">${actifs()} compte${actifs() > 1 ? "s" : ""} actif${actifs() > 1 ? "s" : ""} sur ${MAX}</h2>` + L.map(m => {
+      const moi = m.role === "admin", o = ouvert && ouvert.uid === m.uid ? ouvert.mode : "";
+      return `<section class="membre" data-uid="${esc(m.uid)}"><header><span class="ic">${esc(m.icone)}</span><div><h3>${esc(m.prenom)}</h3>
+        <span class="vu">${NOMS[m.role] || ""} · identifiant <b>${esc(m.id)}</b>${m.actif ? "" : " · <b>désactivé</b>"}</span></div></header>
+        <div class="edition actions"><button data-f="modifier">Modifier</button>${moi ? "" : `<button data-f="mdp">Mot de passe oublié</button><button data-f="actif">${m.actif ? "Désactiver" : "Réactiver"}</button><button data-f="zero">Remettre à zéro</button><button data-f="supprimer" class="rouge">Supprimer</button>`}</div>
+        ${o === "modifier" ? `<form class="edition"><label>Prénom<input name="prenom" required maxlength="30" value="${esc(m.prenom)}"></label><label class="petit">Emoji<input name="icone" required maxlength="8" value="${esc(m.icone)}"></label>
+          ${moi ? "" : `<label>Rôle<select name="role">${["enfant", "parent"].map(r => `<option value="${r}" ${r === m.role ? "selected" : ""}>${NOMS[r]}</option>`).join("")}</select></label>`}<button>Enregistrer</button></form>` : ""}
+        ${o === "mdp" ? `<p class="vide">Un mot de passe perdu ne peut pas être relu. On crée un nouvel identifiant, et toute la progression y est transférée.</p>
+          <form class="edition"><label>Nouvel identifiant<input name="id" required minlength="3" maxlength="20" pattern="[a-z0-9._\\-]+" value="${esc(m.id.replace(/\d+$/, "") + ((+(m.id.match(/\d+$/) || [1])[0]) + 1))}"></label><label>Nouveau mot de passe<input name="mdp" required minlength="6" autocomplete="off"></label><button>Transférer</button></form>` : ""}</section>`; }).join("");
+  }
+  const lireApps = async uid => (await FB.getDocs(FB.collection(db, "membres", uid, "apps"))).docs;
+  async function supprimer(uid) {
+    const l = FB.writeBatch(db); (await lireApps(uid)).forEach(d => l.delete(FB.doc(db, "membres", uid, "apps", d.id)));
+    l.delete(FB.doc(db, "membres", uid)); await l.commit();
+  }
+
+  $("creer").addEventListener("submit", async e => {
+    e.preventDefault(); const f = e.target, v = n => f.elements[n].value.trim(), b = f.querySelector("button");
+    if (actifs() >= MAX) return;
+    b.disabled = true; info("Création…");
+    try { await creer(v("id"), f.elements.mdp.value, { prenom: v("prenom"), icone: v("icone"), role: v("role") }); info(`Compte « ${v("id")} » créé.`); f.reset(); } catch (x) { dire(x); }
+    b.disabled = false;
+  });
+  $("comptes").addEventListener("click", async e => {
+    const b = e.target.closest("[data-f]"); if (!b) return;
+    const uid = b.closest("[data-uid]").dataset.uid, m = L.find(x => x.uid === uid), f = b.dataset.f, ref = FB.doc(db, "membres", uid);
+    if (f === "modifier" || f === "mdp") { ouvert = ouvert && ouvert.uid === uid && ouvert.mode === f ? null : { uid, mode: f }; afficher(); return; }
+    try {
+      if (f === "actif") {
+        if (!m.actif && actifs() >= MAX) { info(`Déjà ${MAX} comptes actifs : désactivez-en un d'abord.`); return; }
+        await FB.updateDoc(ref, { actif: !m.actif }); info(`${m.prenom} : compte ${m.actif ? "désactivé" : "réactivé"}.`);
+      } else if (f === "zero") {
+        if (!confirm(`Effacer toute la progression de ${m.prenom} dans les 5 applications ? C'est définitif.`)) return;
+        // Une version vide mais plus récente : les appareils déjà utilisés s'effacent aussi
+        const l = FB.writeBatch(db); JEUX.forEach(a => l.set(FB.doc(db, "membres", uid, "apps", a), { data: {}, version: Date.now(), maj: FB.serverTimestamp() }));
+        l.update(ref, { apps: {} }); await l.commit(); info(`Progression de ${m.prenom} effacée.`);
+      } else if (f === "supprimer") {
+        if (!confirm(`Supprimer le compte de ${m.prenom} et toute sa progression ? C'est définitif.`)) return;
+        await supprimer(uid); info(`Compte de ${m.prenom} supprimé.`);
+      }
+    } catch (x) { dire(x); }
+  });
+  $("comptes").addEventListener("submit", async e => {
+    e.preventDefault(); const f = e.target, uid = f.closest("[data-uid]").dataset.uid, m = L.find(x => x.uid === uid), v = n => f.elements[n].value.trim();
+    f.querySelector("button").disabled = true;
+    try {
+      if (ouvert.mode === "modifier") {
+        await FB.updateDoc(FB.doc(db, "membres", uid), Object.assign({ prenom: v("prenom"), icone: v("icone") }, f.elements.role ? { role: v("role") } : {})); info("Modifié.");
+      } else {
+        const id = v("id"), progres = await lireApps(uid);
+        const neuf = await creer(id, f.elements.mdp.value, { prenom: m.prenom, icone: m.icone, role: m.role, apps: m.apps || {} });
+        for (const d of progres) await FB.setDoc(FB.doc(db, "membres", neuf, "apps", d.id), d.data());
+        if (!m.actif) await FB.updateDoc(FB.doc(db, "membres", neuf), { actif: false });
+        await supprimer(uid); info(`${m.prenom} se connecte maintenant avec « ${id} » et le nouveau mot de passe.`);
+      }
+      ouvert = null; afficher();
+    } catch (x) { dire(x); f.querySelector("button").disabled = false; }
+  });
+  const ordre = { admin: 0, parent: 1, enfant: 2 };
+  FB.onSnapshot(FB.collection(db, "membres"), s => {
+    L = s.docs.map(d => Object.assign({}, d.data(), { uid: d.id })).sort((a, b) => ordre[a.role] - ordre[b.role] || a.prenom.localeCompare(b.prenom, "fr"));
+    if (!ouvert) afficher();
+  }, dire);
+});
+</script>
+</body></html>
