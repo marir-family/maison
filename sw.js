@@ -75,7 +75,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const u = new URL(req.url);
-  if (u.origin === location.origin && u.pathname.includes("/coran/")) return;   // pages du Coran : l'application les garde elle-même (réserve « coran-1 »)
+  if (u.origin === location.origin && /\/(coran|invocations-audio)\//.test(u.pathname)) return;   // pages du Coran, sons des invocations : gardés par les applications elles-mêmes
   if (u.origin === location.origin) { e.respondWith(reseauDAbord(e)); return; }
   if (POLICES.includes(u.hostname)) e.respondWith(copieDAbord(e));
 });

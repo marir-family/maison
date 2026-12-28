@@ -30,13 +30,17 @@ document.addEventListener("compte:pret", ev => {
   const table = d => `<div class="table"><table><tr><th>Chapitre</th><th>Avancement</th><th class="n">Réussis</th><th class="n">Du 1er coup</th><th class="n">Évaluation</th></tr>${d.map(c =>
     `<tr><td>${esc(c.t)}</td><td><progress max="${+c.n || 1}" value="${+c.ok || 0}" aria-label="Avancement"></progress></td><td class="n">${+c.ok} / ${+c.n}</td><td class="n">${+c.premier || 0}</td><td class="n">${c.note == null ? "–" : esc(String(c.note).replace(".", ",")) + " / 20"}</td></tr>`).join("")}</table></div>`;
 
+  // Détail simple (sans « du 1er coup » ni note) : thèmes des invocations
+  const tableSimple = d => `<div class="table"><table><tr><th>Thème</th><th>Avancement</th><th class="n">Apprises</th></tr>${d.map(c =>
+    `<tr><td>${esc(c.t)}</td><td><progress max="${+c.n || 1}" value="${+c.ok || 0}" aria-label="Avancement"></progress></td><td class="n">${+c.ok} / ${+c.n}</td></tr>`).join("")}</table></div>`;
+
   function carte(id) {
     const m = membres[id];
     const enLigne = m.app && Date.now() - ms(m.vu) < 5 * 60000, apps = m.apps || {};
     const lignes = JEUX.filter(a => apps[a] && (apps[a].resume || apps[a].temps)).map(a => { const x = apps[a], cle = id + "/" + a;
       return `<div class="ligne-app"><div class="tete"><b>${esc(APPS[a].nom)}</b><span>${duree(x.temps)} passées · ${esc(quand(x.maj))}</span></div>
         <p>${esc(x.resume || "Ouvert, rien de terminé pour l'instant")}</p>
-        ${x.detail && x.detail.length ? `<details data-cle="${esc(cle)}" ${ouverts.has(cle) ? "open" : ""}><summary>Détail par chapitre</summary>${table(x.detail)}</details>` : ""}</div>`; }).join("");
+        ${x.detail && x.detail.length ? `<details data-cle="${esc(cle)}" ${ouverts.has(cle) ? "open" : ""}><summary>Détail par ${a === "invocations" ? "thème" : "chapitre"}</summary>${a === "invocations" ? tableSimple(x.detail) : table(x.detail)}</details>` : ""}</div>`; }).join("");
     return `<section class="membre"><header><span class="ic">${esc(m.icone)}</span><div><h3>${esc(m.prenom)}</h3>
       <span class="vu ${enLigne ? "ligne" : ""}">${enLigne ? "En ligne · " + esc((APPS[m.app] || {}).nom || "") : (m.actif ? "" : "Compte désactivé · ") + "Vu : " + esc(quand(m.vu))}</span></div>
       <button type="button" data-edite="${esc(id)}">Modifier</button></header>

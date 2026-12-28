@@ -37,10 +37,11 @@
     "darija": { nom: "DARija QUEST", cles: ["darijaquest.v1"],
       resume: d => { const s = lireJSON(d["darijaquest.v1"]); if (!s || !s.init) return "";
         return `${s.xp || 0} XP · ${pl(Object.keys(s.done || {}).length, "leçon terminée")} · ${pl(Object.values(s.days || {}).filter(j => j && j.a).length, "jour actif")}`; } },
-    "invocations": { nom: "Invocations", cles: ["invocations.v1"],
-      resume: d => { const s = lireJSON(d["invocations.v1"]); if (!s) return "";
+    "invocations": { nom: "Invocations", cles: ["invocations.v2"],
+      resume: d => { const s = lireJSON(d["invocations.v2"]); if (!s) return "";
         const n = Object.keys(s.su || {}).length, f = Object.keys(s.fav || {}).length;
-        return n || f ? `${pl(n, "invocation apprise")} sur 51 · ${pl(f, "favori")}` : ""; } },
+        return n || f ? `${pl(n, "invocation apprise")} sur 269 · ${pl(f, "favori")}` : ""; },
+      detail: () => window.INVOCATIONS_DETAIL ? INVOCATIONS_DETAIL() : null },
     "coran": { nom: "Coran", cles: ["coran.v1"],
       resume: d => { const s = lireJSON(d["coran.v1"]); if (!s) return "";
         const v = Object.values(s.etat || {}), c = v.filter(x => x === 2).length, e = v.filter(x => x === 1).length, l = s.dernier;
