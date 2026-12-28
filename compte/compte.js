@@ -41,6 +41,10 @@
       resume: d => { const s = lireJSON(d["invocations.v1"]); if (!s) return "";
         const n = Object.keys(s.su || {}).length, f = Object.keys(s.fav || {}).length;
         return n || f ? `${pl(n, "invocation apprise")} sur 51 · ${pl(f, "favori")}` : ""; } },
+    "coran": { nom: "Coran", cles: ["coran.v1"],
+      resume: d => { const s = lireJSON(d["coran.v1"]); if (!s) return "";
+        const v = Object.values(s.etat || {}), c = v.filter(x => x === 2).length, e = v.filter(x => x === 1).length, l = s.dernier;
+        return [c ? `${pl(c, "sourate connue")} sur 114` : "", e ? `${e} en cours` : "", l ? `dernière lue : ${l.nom}, page ${l.p}` : ""].filter(Boolean).join(" · "); } },
     "accueil": { nom: "Accueil" }, "suivi": { nom: "Suivi" }, "comptes": { nom: "Comptes" },
   };
   const APP = (document.currentScript && document.currentScript.dataset.app) || "accueil";
@@ -264,12 +268,13 @@
     if (s.exists()) { LS.setItem(CLE, s.data().k); return s.data().k; }
     return "";
   }
-  async function dechiffrer(k, octets) {
+  async function dechiffrerOctets(k, octets, nom) {
     const brut = Uint8Array.from(atob(k.trim()), c => c.charCodeAt(0));
     const cle = await crypto.subtle.importKey("raw", brut, "AES-GCM", false, ["decrypt"]);
-    const clair = await crypto.subtle.decrypt({ name: "AES-GCM", iv: octets.slice(0, 12), additionalData: new TextEncoder().encode(APP) }, cle, octets.slice(12));
-    return new TextDecoder().decode(clair);
+    const clair = await crypto.subtle.decrypt({ name: "AES-GCM", iv: octets.slice(0, 12), additionalData: new TextEncoder().encode(nom) }, cle, octets.slice(12));
+    return clair;
   }
+  const dechiffrer = async (k, octets) => new TextDecoder().decode(await dechiffrerOctets(k, octets, APP));
   /** Affiche l'application à la place de la page de chargement. */
   async function ouvrirApplication() {
     const rep = await fetch(APP + ".bin"); if (!rep.ok) throw new Error("fichier " + rep.status);
@@ -345,5 +350,6 @@
     });
   });
 
-  window.Compte = { db, APPS, JEUX, esc, estParent, membre: () => membre, envoyer };
+  window.Compte = { db, APPS, JEUX, esc, estParent, membre: () => membre, envoyer,
+    dechiffrer: async (octets, nom) => dechiffrerOctets(await lireCle(), octets, nom) };   // fichiers annexes d'une application (pages du Coran)
 })();

@@ -4,14 +4,14 @@
    - Polices Google : copie gardée, mise à jour en arrière-plan.
    - Firebase (comptes, progression) n'est pas touché : la progression reste sur l'appareil
      et part toute seule au retour du réseau (voir compte/compte.js). */
-const VERSION = "2";
+const VERSION = "3";
 const CACHE = "famille-" + VERSION;
 const COQUILLE = [
   "./", "index.html", "suivi.html", "comptes.html", "site.css", "config.js", "affichage.js", "manifest.webmanifest",
   "compte/stockage.js", "compte/firebase.js", "compte/compte.js", "icones/icone-192.png", "icones/icone-180.png"
 ];
 // Applications : chargées une fois (environ 26 Mo) pour s'ouvrir même sans réseau
-const ACTIVITES = ["maths-6e.html", "maths-3e.html", "maths-2de.html", "ludimaths.html", "darija.html", "invocations.html"]
+const ACTIVITES = ["maths-6e.html", "maths-3e.html", "maths-2de.html", "ludimaths.html", "darija.html", "invocations.html", "coran.html"]
   .flatMap(p => [p, p.replace(".html", ".bin")]);
 
 self.addEventListener("install", e => {
@@ -75,6 +75,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const u = new URL(req.url);
+  if (u.origin === location.origin && u.pathname.includes("/coran/")) return;   // pages du Coran : l'application les garde elle-même (réserve « coran-1 »)
   if (u.origin === location.origin) { e.respondWith(reseauDAbord(e)); return; }
   if (POLICES.includes(u.hostname)) e.respondWith(copieDAbord(e));
 });
