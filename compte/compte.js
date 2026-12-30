@@ -28,6 +28,8 @@
   }
   const APPS = {
     "maths-6e": maths("Maths 6e", "maths6e"),
+    "maths-5e": maths("Maths 5e", "maths5e"),
+    "maths-4e": maths("Maths 4e", "maths4e"),
     "maths-3e": maths("Maths 3e", "maths3pm"),
     "maths-2de": maths("Maths Seconde", "maths2de"),
     "ludimaths": { nom: "Ludi'Maths", cles: ["pixelart-v1", "pixelart-ui"],
